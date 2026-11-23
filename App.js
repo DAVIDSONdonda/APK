@@ -316,20 +316,29 @@ export default function App() {
     return cells.join('\n');
   };
 
-  const requestReloadPage = () => {
-    if (!expiredJobId) return;
-
+  const deleteAllTasks = () => {
     const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       Alert.alert('Connexion indisponible', 'Reconnectez l’application à Render.');
       return;
     }
 
-    socket.send(JSON.stringify({
-      type: 'reload_extension_page',
-      id: expiredJobId,
-    }));
+    socket.send(JSON.stringify({ type: 'cancel_all_jobs' }));
+    activeJobRef.current = null;
+    updatePendingJobs([]);
+    setImageUrl(null);
+    setJobId(null);
     setExpiredJobId(null);
+  };
+
+  const reloadAllPages = () => {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      Alert.alert('Connexion indisponible', 'Reconnectez l’application à Render.');
+      return;
+    }
+
+    socket.send(JSON.stringify({ type: 'reload_all_pages' }));
   };
 
   const sendResultToServer = async () => {
@@ -405,6 +414,23 @@ export default function App() {
           />
           <TouchableOpacity style={styles.refreshBtn} onPress={connectSocket} disabled={loading}>
             <Text style={styles.refreshBtnText}>Charger</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.managementRow}>
+          <TouchableOpacity
+            style={[styles.managementBtn, styles.deleteAllBtn, !connected && styles.disabledBtn]}
+            onPress={deleteAllTasks}
+            disabled={!connected}
+          >
+            <Text style={styles.managementBtnText}>Supprimer toutes les tâches</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.managementBtn, styles.reloadAllBtn, !connected && styles.disabledBtn]}
+            onPress={reloadAllPages}
+            disabled={!connected}
+          >
+            <Text style={styles.managementBtnText}>Recharger toutes les pages</Text>
           </TouchableOpacity>
         </View>
 
@@ -523,10 +549,7 @@ export default function App() {
             {expiredJobId ? (
               <>
                 <Text style={styles.expiredTitle}>La tâche a expiré après 2 minutes.</Text>
-                <Text style={styles.expiredText}>Appuie sur « Réessayer » pour recharger la page de l’extension.</Text>
-                <TouchableOpacity style={styles.reloadPageBtn} onPress={requestReloadPage}>
-                  <Text style={styles.actionBtnText}>Réessayer</Text>
-                </TouchableOpacity>
+                <Text style={styles.expiredText}>Utilise les boutons ci-dessus pour supprimer les tâches ou recharger les pages.</Text>
               </>
             ) : (
               <Text style={styles.emptyTitle}>En attente d’une capture…</Text>
@@ -553,6 +576,11 @@ const styles = StyleSheet.create({
   serverInput: { flex: 1, backgroundColor: '#1e293b', color: '#f8fafc', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: '#334155', fontSize: 13 },
   refreshBtn: { backgroundColor: '#2563eb', justifyContent: 'center', paddingHorizontal: 16, borderRadius: 8 },
   refreshBtnText: { color: '#ffffff', fontWeight: 'bold', fontSize: 13 },
+  managementRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  managementBtn: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8, borderRadius: 8 },
+  deleteAllBtn: { backgroundColor: '#b91c1c' },
+  reloadAllBtn: { backgroundColor: '#2563eb' },
+  managementBtnText: { color: '#ffffff', fontWeight: 'bold', fontSize: 12, textAlign: 'center' },
   loader: { marginVertical: 16 },
   workspace: { width: '100%' },
   toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
